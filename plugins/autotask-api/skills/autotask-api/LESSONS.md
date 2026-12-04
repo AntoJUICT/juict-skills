@@ -43,6 +43,9 @@ Bekende valkuilen, fouten en hard-geleerde lessen bij werken met de Autotask RES
 
 **`PATCH /Tickets` met `projectID` koppelt een ticket aan een project.** Werkt gewoon, ondanks dat het veld zeldzaam gevuld is (16 van de ruim 20.000 tickets in zone 19). Handig om de historie van een ticket vindbaar te houden onder het project waar het werk verderging.
 
+**`POST /Projects` negeert `endDateTime` stil.** Een create met `startDateTime: 2026-12-04` en `endDateTime: 2027-01-31` kwam terug met beide velden op de startdatum (`duration: 1`), geen foutmelding. Een losse `PATCH /Projects` met `{ id, endDateTime }` erna werkte wel en kwam teruggelezen goed uit (zone 19, geverifieerd 04-12-2026).
+- How to apply: lees een nieuw aangemaakt project terug en controleer `endDateTime` voordat je het als correct beschouwt; een 200/`itemId` op de create is daar geen bewijs voor. Zet de PATCH meteen in je create-flow in plaats van per project handmatig te corrigeren.
+
 ---
 
 ## Filters / query-operators
