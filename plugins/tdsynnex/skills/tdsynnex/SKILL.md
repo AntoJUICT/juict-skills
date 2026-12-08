@@ -1,6 +1,6 @@
 ---
 name: tdsynnex
-description: Build Rewst workflows that interact with the TD Synnex StreamOne Ion API v3. Covers customer ID resolution, NCE subscription creation and seat updates, catalog lookup, and known API quirks. Use when building or debugging Rewst workflows that use TD Synnex StreamOne Ion actions (create subscription, add seat, list subscriptions, list products).
+description: Build Rewst workflows that interact with the TD Synnex StreamOne Ion API v3. Covers customer ID resolution, NCE subscription creation and seat updates, catalog lookup, and known API quirks. Use when building or debugging Rewst workflows that use TD Synnex StreamOne Ion actions (create subscription, add seat, list subscriptions, list products), or when calling the Ion API directly and need the access token from Key Vault (juict-tdsynnex-ion-access-token, never refresh it yourself).
 ---
 
 # TD Synnex StreamOne Ion — Rewst Workflow Guide
@@ -161,10 +161,38 @@ but lack a P1Y:M plan. NCE product IDs contain `"NCE"` (e.g. `"Microsoft365EandF
 ## Direct via de API (buiten Rewst)
 
 - Base URL `https://ion.tdsynnex.com`, account `5212` (zie `accounts/5212/customers/...` in `c.name`).
-- Refresh token staat in `juict-shared-kv` als `juict-tdsynnex-ion-refresh-token`. `POST /oauth/token` (form-encoded, `grant_type=refresh_token`) geeft een access token van 2 uur en een **nieuw** refresh token: het oude werkt daarna niet meer. Schrijf het nieuwe direct terug naar Key Vault, voordat je iets anders doet.
-- Draai nooit twee processen tegelijk die het token vernieuwen: een nieuwe vernieuwing maakt ook het vorige **access** token ongeldig (401 midden in een run).
 - Abonnementen: `GET /api/v3/accounts/{acc}/subscriptions?customerId=<nr>&subscriptionStatus=active&pagination.limit=100` (antwoord in `items`). Orders: `POST /api/v3/accounts/{acc}/customers/{nr}/orders`, status via `GET .../orders/{orderId}`.
 - Een klant vind je het makkelijkst via de Microsoft-abonnement-GUID (`subscriptionId`) uit Partner Center; `customerName` in de klantenlijst is vaak een contactpersoon.
+
+### Authenticatie: alleen de access token lezen
+
+ION werkt met een refresh token die 32 dagen geldig is en maar **één keer** werkt. `POST /oauth/token` (form-encoded, `grant_type=refresh_token&refresh_token=…`) geeft een access token van 2 uur en een nieuw refresh token; het oude refresh token is daarna dood, en het vorige access token ook. Twee processen die allebei verversen maken dus elkaars tokens kapot.
+
+Daarom ververst bij JUICT maar één ding de algemene token: de Container App Job `juict-tdsynnex-ion-refresh` (rg-juict-shared, juict-shared-env, elk uur om :17). Die schrijft terug naar `juict-shared-kv`:
+
+| Secret | Inhoud |
+|--------|--------|
+| `juict-tdsynnex-ion-access-token` | Access token, 2 uur geldig, `expires` staat op het secret. **Dit is wat je gebruikt.** |
+| `juict-tdsynnex-ion-refresh-token` | Refresh token. Alleen voor de job, nooit zelf gebruiken. |
+| `juict-tdsynnex-ion-account-id` | Account-id (`5212`). |
+
+```bash
+TOKEN=$(az keyvault secret show --vault-name juict-shared-kv --subscription sub-ju-shared \
+  -n juict-tdsynnex-ion-access-token --query value -o tsv | tr -d '\r\n')
+curl -sS -H "Authorization: Bearer $TOKEN" "https://ion.tdsynnex.com/api/v3/accounts/5212/customers?pageSize=10"
+```
+
+- **Roep `/oauth/token` nooit zelf aan** met de algemene token, ook niet in een los script of een test. Dan loopt de job daarna stuk op `redis: nil` en moet iemand in ION een nieuwe token maken.
+- **Bij een 401: lees de access token opnieuw uit de vault en probeer het nog één keer.** Om :17 maakt de job een nieuwe, en dan is de vorige meteen ongeldig. In de paar seconden tussen verversen en terugschrijven kan de vault nog de oude geven: wacht dan ±10 s.
+- Een app of identity krijgt `Key Vault Secrets User` op alleen `juict-tdsynnex-ion-access-token`, niet op de hele vault en nooit Secrets Officer.
+- De sales-app heeft een **eigen** ION-gebruiker en eigen secrets (`juict-sales-distr-streamone-*`) en ververst die zelf. Gebruik die niet voor iets anders.
+
+**Valkuilen:**
+- `400 cannot validate token request: redis: nil` = token onbekend of al gebruikt. Ook een meegestuurd regeleinde geeft dit: `az … -o tsv` zet er een `\n` achter, en `curl --data-urlencode` codeert dat mee als `%0A`. Altijd `tr -d '\r\n'`.
+- De token bestaat uit hoofdletters en cijfers (48 tekens). Niet omzetten naar kleine letters, dat geeft ook `redis: nil`.
+- Een in de ION-portal aangemaakte token werkt pas nadat je hem daar hebt **opgeslagen**.
+- Het antwoord van `/oauth/token` is JSON met content-type `text/plain`.
+- Faalt de job langer dan 32 dagen, dan is het refresh token verlopen: in ION een nieuwe maken, opslaan, en in `juict-tdsynnex-ion-refresh-token` zetten (zelf, via `Read-Host -AsSecureString`, niet via een chat).
 
 ---
 
