@@ -100,12 +100,17 @@ orderItems:
 attributes:
   billingTerm    = Y
   billingCycle   = M
-  coterm         = true
-  renewalSetting = auto-on    ← REQUIRED for NCE — error MSFT_CR_033 without this
+  coterm            = true
+  customTermEndDate = 2027-04-27   ← optioneel: einddatum van een lopend abonnement (bv. BP) om op uit te komen
+  renewalSetting    = auto_on      ← REQUIRED for NCE — error MSFT_CR_033 without this
 ```
 
-**Critical:** attribuutnaam is `renewalSetting` met waarde `auto-on` — **niet** `autoRenew: true`.
-Bevestigd via TD Synnex officiële API spec + Postman collection. `autoRenew` wordt genegeerd.
+**Critical:** attribuutnaam is `renewalSetting` met waarde `auto_on` (underscore), **niet** `auto-on` en **niet** `autoRenew: true`.
+Geldige NCE-waarden: `auto_on`, `cancel_at_renewal`, `renew_to_est`. Met `auto-on` faalt de order alsnog op MSFT_CR_033
+(geverifieerd 8-12-2026 tegen de live API; het provisioning-template `provisiontemplate30` "Microsoft create" noemt dezelfde waarden).
+
+**Coterm:** `coterm=true` + `customTermEndDate=<YYYY-MM-DD>` gaf op 8-12-2026 een P1Y-abonnement dat precies op de
+opgegeven einddatum van de lopende Business Premium uitkwam (F3 en EO P1 bij drie klanten).
 
 For Microsoft 365 Business Premium Y:M (confirmed values):
 - `productId` = `"Microsoft365EandFNCE-isvnlnce"`
@@ -145,9 +150,21 @@ but lack a P1Y:M plan. NCE product IDs contain `"NCE"` (e.g. `"Microsoft365EandF
 
 - Rewst UI may show empty second orderItem — always check for and remove duplicate empty orderItems before testing
 - `domainName` attribute is required by TD Synnex validation (COMM-VL-004) for AZURE provider CREATE, but Rewst's integration fills this automatically for existing tenants
-- `renewalSetting: auto-off` disables auto-renew on UPDATE; `auto-on` enables it on CREATE/UPDATE
+- `renewalSetting: cancel_at_renewal` disables auto-renew on UPDATE; `auto_on` enables it on CREATE/UPDATE. `auto-off` geeft MSFT_UP_033 "Invalid Renewal Setting"
 - Agreement fields (`agreementDateAgreed`, `agreementEmail`, etc.) are only needed for first-time customers without an existing Microsoft Customer Agreement on file
-- To toggle auto-renew OFF on UPDATE: add `operations: updatesubscription` + `renewalSetting: auto-off`
+- To toggle auto-renew OFF on UPDATE: add `operations: updatesubscription` + `renewalSetting: cancel_at_renewal`
+- Seats verlagen binnen het NCE-venster van 7 dagen (na aankoop of verlenging): UPDATE met de nieuwe `quantity` + `operations: updatesubscription`. In Ion blijft `subscriptionTotalLicenses` soms nog even op het oude aantal staan; controleer bij Microsoft (`subscribedSkus`).
+- Een nieuwe order staat eerst ±10 minuten op `ON_HOLD` voordat hij `COMPLETED` of `ERROR` wordt. Een `ERROR` met `wqmErrorCode` maakt bij TD Synnex een WQM-taak aan (bv. FOQ-xxxxx): houd in de gaten dat die niet alsnog handmatig wordt uitgevoerd voordat je opnieuw bestelt.
+
+---
+
+## Direct via de API (buiten Rewst)
+
+- Base URL `https://ion.tdsynnex.com`, account `5212` (zie `accounts/5212/customers/...` in `c.name`).
+- Refresh token staat in `juict-shared-kv` als `juict-tdsynnex-ion-refresh-token`. `POST /oauth/token` (form-encoded, `grant_type=refresh_token`) geeft een access token van 2 uur en een **nieuw** refresh token: het oude werkt daarna niet meer. Schrijf het nieuwe direct terug naar Key Vault, voordat je iets anders doet.
+- Draai nooit twee processen tegelijk die het token vernieuwen: een nieuwe vernieuwing maakt ook het vorige **access** token ongeldig (401 midden in een run).
+- Abonnementen: `GET /api/v3/accounts/{acc}/subscriptions?customerId=<nr>&subscriptionStatus=active&pagination.limit=100` (antwoord in `items`). Orders: `POST /api/v3/accounts/{acc}/customers/{nr}/orders`, status via `GET .../orders/{orderId}`.
+- Een klant vind je het makkelijkst via de Microsoft-abonnement-GUID (`subscriptionId`) uit Partner Center; `customerName` in de klantenlijst is vaak een contactpersoon.
 
 ---
 
