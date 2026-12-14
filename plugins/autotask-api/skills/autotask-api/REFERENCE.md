@@ -72,7 +72,7 @@ De client gebruikt Key Vault zodra `AZURE_KEYVAULT_URL` gezet is, anders env var
 - `GET /Tickets/query` — zoeken op velden
 - `POST /Tickets/query/count` — alleen tellen, respons `{ "queryCount": N }` (geverifieerd 09-08-2026). Zelfde filterbody als een gewone query; scheelt doorpagineren als je alleen een aantal nodig hebt.
 
-Actieve status-picklist (zone 19, geverifieerd 31-07-2026): 1 New, 5 Complete, 7 Waiting Customer, 8 In behandeling, 10 Afspraak gepland, 12 Wacht op leverancier, 13 Wacht op planning, 16 Autocomplete (RMM), 17 In de wacht, 19 Klantnotitie toegevoegd, 20 Notitie Toegevoegd (RMM), 21 Wacht op klant, 22 Wachten op goedkeuring, 23 Goedgekeurd, 24 Afgekeurd, 25 Wacht op administratie, 26 Werkzaamheden gepland, 27 Notitie toegevoegd.
+Actieve status-picklist (zone 19, geverifieerd 31-07-2026): 1 New, 5 Complete, 7 Waiting Customer, 8 In behandeling, 10 Afspraak gepland, 12 Wacht op leverancier, 13 Wacht op planning, 16 Autocomplete (RMM), 17 In de wacht, 19 Klantnotitie toegevoegd, 20 Notitie Toegevoegd (RMM), 21 Wacht op klant, 22 Wachten op goedkeuring, 23 Goedgekeurd, 24 Afgekeurd, 25 Wacht op administratie, 26 Werkzaamheden gepland, 27 Notitie toegevoegd. Status 16 telt als afgerond: open tickets filter je met `status notIn [5, 16]`, anders tellen alle RMM-alerts mee (bij één klant 79 van de 92 "open" tickets, 14-12-2026).
 
 Queue-picklist (zone 19, geverifieerd 31-07-2026): `29682833` Eerste lijn support, `29682969` Tweede lijn support, `29683488` Derde lijn support, `29683378` Administratie, `29683482` Verkoop, `29683487` Offboarding, `5` Het JUICT portaal, `6` Post Sale, `8` Monitoring Alert. De support-lijnen zijn de enige betrouwbare as om eerste- van tweedelijnswerk te scheiden — zie de Resources-les in LESSONS.md.
 
@@ -101,6 +101,9 @@ Veldlengtes (zone 19, geverifieerd 05-08-2026): `Ticket.title` 255 (verplicht), 
 - `POST /ServiceCallTickets/query` — filter op `ticketID`, geeft per koppeling een `serviceCallID` (een herpland ticket heeft er meerdere)
 - `GET /ServiceCalls/{id}` — `startDateTime`, `endDateTime`, `duration`, `status`, `isComplete`
 - `POST /ServiceCallTasks/query` — filter op `taskID`; geeft `serviceCallID` voor een service call op een projecttask. De ingeplande medewerker vind je met `POST /ServiceCallTaskResources/query` op `serviceCallTaskID` (= de `id` uit ServiceCallTasks).
+- `POST /ServiceCalls/{serviceCallId}/Tickets` — ticket aan een bestaande service call koppelen, body `{ serviceCallID, ticketID }`, respons `{ itemId }` (= serviceCallTicketID). Top-level `POST /ServiceCallTickets` geeft 404.
+- `POST /ServiceCallTickets/{serviceCallTicketId}/Resources` — engineer op die koppeling zetten, body `{ serviceCallTicketID, resourceID }`. Top-level `POST /ServiceCallTicketResources` geeft 404. Er is geen `roleID`: de entity kent alleen `id`, `resourceID` en `serviceCallTicketID`.
+- `DELETE /ServiceCallTickets/{serviceCallTicketId}/Resources/{id}` en `DELETE /ServiceCalls/{serviceCallId}/Tickets/{serviceCallTicketId}` — ontkoppelen (beide 200). Beide entities hebben `canUpdate: false`, dus een afspraak naar een ander ticket verplaatsen = nieuw koppelen + resource zetten + oude koppeling verwijderen (geverifieerd 14-12-2026).
 - `PATCH /ServiceCalls` — afsluiten met `{ id, status: 2, isComplete: 1 }`, respons `{ itemId }`; teruggelezen klopten beide velden (geverifieerd 16-11-2026).
 - Status-picklist (zone 19): `1 = New`, `2 = Complete`, `101 = Canceled`, `102 = Canceled by Company`, `103 = Missed`
 
