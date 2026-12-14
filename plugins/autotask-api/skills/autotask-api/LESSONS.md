@@ -119,6 +119,9 @@ Verkeerde resource+role combinatie → "The specified AssignedResourceID and Ass
 **`PATCH /Tickets` bevestigt soms een statuswijziging die niet landt.** Twee keer los van elkaar vastgesteld in zone 19 op 05-08-2026: de PATCH gaf 200 met `itemId`, maar het ticket bleef op de oude status staan (na `status: 5` bleef het op 19 met `completedDate` null; na `status: 19` bleef het op 1). Dezelfde PATCH kort daarna werkte wél. Vermoedelijke oorzaak: workflow rules die vanuit een net toegevoegde notitie of bijlage in de wachtrij staan en de status terugzetten.
 - How to apply: lees na élke statuswijziging die ergens op vertrouwt (een klant die "gesloten" te zien krijgt, een engineer die een signaal moet krijgen) de status terug met `cache: "no-store"`, herkans één keer na ~1,5 s, en meld daarna eerlijk dat het niet gelukt is. Een 200 op deze PATCH is geen bewijs.
 
+**Een samengevoegd ticket komt terug als iets er later een afspraak op zet.** Zone 19, 14-12-2026: na een merge (bijticket op Complete, notitie `noteType` 93 Merged Into Ticket) plande een automatische planner nog een service call op het bijticket. Dat zette het weer op 26 Werkzaamheden gepland, als lege huls: alle notities en uren staan op het hoofdticket.
+- How to apply: sla in planners en automatiseringen tickets over met een 93-notitie. Herstellen: koppel de service call aan het hoofdticket (zie Service Calls in REFERENCE.md), verwijder de oude koppeling en zet het bijticket weer op 5.
+
 **Tickets kunnen niet via `DELETE /Tickets/{id}` verwijderd worden — geeft 405.** Opruimen kan alleen door te sluiten: `PATCH /Tickets` met `status: 5` (Complete), of handmatig in de UI.
 
 **Bij het afronden van een ticket hoort een `resolution` én een check op service calls.** `PATCH /Tickets` met `{ id, status: 5, resolution }` werkt ook op een change-ticket met `changeApprovalStatus` gezet. Service calls hangen als losse entity aan het ticket, dus controleer expliciet of ze dicht staan.
