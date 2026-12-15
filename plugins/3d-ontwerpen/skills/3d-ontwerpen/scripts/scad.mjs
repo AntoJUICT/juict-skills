@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // scad.mjs: OpenSCAD-hulpmiddel voor de JUICT-skill 3d-ontwerpen.
-// Gebruikt een lokale OpenSCAD (OPENSCAD-env of PATH) en valt anders terug op Docker
-// (image openscad/openscad:dev). Geen npm-dependencies, Node 18+.
+// Gebruikt een lokaal geïnstalleerde OpenSCAD (env OPENSCAD, PATH of Program Files).
+// Zonder GPU/OpenGL rendert preview in software via render-stl.mjs. Geen npm-dependencies, Node 18+.
 //
 // Commando's:
 //   setup                         BOSL2 ophalen in ./lib (vastgepind op BOSL2_COMMIT)
@@ -15,10 +15,10 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { renderStlToPng } from "./render-stl.mjs";
 
 export const BOSL2_REPO = "https://github.com/BelfrySCAD/BOSL2.git";
 export const BOSL2_COMMIT = process.env.BOSL2_COMMIT || "5bde1b6";
-export const DOCKER_IMAGE = process.env.OPENSCAD_DOCKER_IMAGE || "openscad/openscad:dev";
 
 // Bambu Lab H2D: 350 x 320 x 325 mm met één nozzle. Bij prints met beide nozzles is het
 // gedeelde gebied kleiner; controleer dat in de slicer. Bron: Bambu Lab-specificaties H2D.
@@ -37,20 +37,23 @@ export const VIEWS = {
 const cwd = process.cwd();
 const libDir = resolve(process.env.JUICT3D_LIB || join(cwd, "lib"));
 
-function findLocalOpenscad() {
-  if (process.env.OPENSCAD) return process.env.OPENSCAD;
-  const probe = spawnSync(process.platform === "win32" ? "where" : "which", ["openscad"], { encoding: "utf8" });
-  if (probe.status === 0) {
-    const first = probe.stdout.split(/\r?\n/).find(Boolean);
-    const test = first && spawnSync(first, ["--version"], { encoding: "utf8" });
-    if (test && test.status === 0) return first;
-  }
-  return null;
-}
+// Zoekt een werkende OpenSCAD: env OPENSCAD, dan PATH, dan de standaard installatiemappen
+// van winget (OpenSCAD.OpenSCAD.Nightly) en de reguliere installer.
+const CANDIDATES = process.platform === "win32"
+  ? ["C:/Program Files/OpenSCAD (Nightly)/openscad.com", "C:/Program Files/OpenSCAD/openscad.com"]
+  : ["/usr/bin/openscad", "/usr/local/bin/openscad", "/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD"];
 
-function dockerAvailable() {
-  const r = spawnSync("docker", ["info", "--format", "{{.ServerVersion}}"], { encoding: "utf8" });
-  return r.status === 0;
+let cachedOpenscad;
+export function findOpenscad() {
+  if (cachedOpenscad !== undefined) return cachedOpenscad;
+  const works = (bin) => bin && spawnSync(bin, ["--version"], { encoding: "utf8" }).status === 0;
+  const list = [];
+  if (process.env.OPENSCAD) list.push(process.env.OPENSCAD);
+  const probe = spawnSync(process.platform === "win32" ? "where" : "which", ["openscad"], { encoding: "utf8" });
+  if (probe.status === 0) list.push(...probe.stdout.split(/\r?\n/).filter(Boolean));
+  list.push(...CANDIDATES.filter((c) => existsSync(c)));
+  cachedOpenscad = list.find(works) || null;
+  return cachedOpenscad;
 }
 
 function toPosixRel(p) {
@@ -62,28 +65,18 @@ function toPosixRel(p) {
 }
 
 // Draait OpenSCAD met de gegeven argumenten. Paden in args moeten relatief zijn t.o.v. cwd.
-export function runOpenscad(args, { capture = false } = {}) {
-  const local = findLocalOpenscad();
-  let cmd, full, env = { ...process.env };
-  if (local) {
-    cmd = local;
-    full = args;
-    env.OPENSCADPATH = libDir;
-  } else if (dockerAvailable()) {
-    cmd = "docker";
-    full = ["run", "--rm", "-v", `${cwd}:/work`, "-w", "/work"];
-    if (existsSync(libDir)) full.push("-v", `${libDir}:/scadlib:ro`, "-e", "OPENSCADPATH=/scadlib");
-    full.push(DOCKER_IMAGE, "openscad", ...args);
-    env.MSYS_NO_PATHCONV = "1";
-  } else {
+export function runOpenscad(args) {
+  const bin = findOpenscad();
+  if (!bin) {
     throw new Error(
-      "Geen OpenSCAD gevonden. Installeer OpenSCAD (nightly, 2026.x) of start Docker Desktop. " +
-        "Zie REFERENCE.md, sectie Installatie.",
+      "Geen werkende OpenSCAD gevonden. Installeer: winget install --id OpenSCAD.OpenSCAD.Nightly -e " +
+        "--version 2026.11.20 --scope machine (als administrator). Zie REFERENCE.md, sectie Installatie.",
     );
   }
-  const r = spawnSync(cmd, full, { encoding: "utf8", env, maxBuffer: 64 * 1024 * 1024 });
+  const env = { ...process.env, OPENSCADPATH: libDir };
+  const r = spawnSync(bin, args, { encoding: "utf8", env, maxBuffer: 64 * 1024 * 1024 });
   if (r.error) throw r.error;
-  return { status: r.status, stdout: r.stdout || "", stderr: r.stderr || "", engine: local ? "lokaal" : "docker" };
+  return { status: r.status, stdout: r.stdout || "", stderr: r.stderr || "", engine: bin };
 }
 
 function splitDefines(rest) {
@@ -151,7 +144,7 @@ function cmdCheck(file, defines) {
     try { summary = JSON.parse(m[0]); } catch { /* blijft null */ }
   }
   const { problems, size } = evaluateSummary(summary);
-  console.log(`Engine: ${r.engine}`);
+  console.log(`OpenSCAD: ${r.engine}`);
   if (!summary) console.log(r.stderr.trim().split(/\r?\n/).slice(-8).join("\n"));
   if (size) console.log(`Afmetingen (x, y, z): ${size.join(" x ")} mm`);
   if (summary?.geometry) console.log(`Manifold: ${summary.geometry.simple ? "ja" : "NEE"}, facets: ${summary.geometry.facets}`);
@@ -169,19 +162,31 @@ function cmdPreview(file, outDir, defines) {
   mkdirSync(dir, { recursive: true });
   const relDir = toPosixRel(dir);
   const made = [];
+  let software = false;
   for (const [view, [rx, ry, rz]] of Object.entries(VIEWS)) {
     const out = `${relDir}/${name}-${view}.png`;
-    const r = runOpenscad([
-      "--backend=Manifold", "--render", "--imgsize=1000,800", "--viewall", "--autocenter",
-      `--camera=0,0,0,${rx},${ry},${rz},0`, "--colorscheme=Tomorrow", "--projection=o",
-      ...defines, "-o", out, rel,
-    ]);
-    if (r.status !== 0) {
-      console.error(`Render ${view} mislukt:\n${r.stderr}`);
-      return 1;
+    if (!software) {
+      const r = runOpenscad([
+        "--backend=Manifold", "--render", "--imgsize=1000,800", "--viewall", "--autocenter",
+        `--camera=0,0,0,${rx},${ry},${rz},0`, "--colorscheme=Tomorrow", "--projection=o",
+        ...defines, "-o", out, rel,
+      ]);
+      if (r.status === 0) { made.push(resolve(cwd, out)); continue; }
+      const log = `${r.stderr}${r.stdout}`;
+      if (!/FBO|OpenGL|OffscreenView|Framebuffer/i.test(log)) {
+        console.error(`Render ${view} mislukt (exit ${r.status}):\n${log}`);
+        return 1;
+      }
+      // Geen GPU/OpenGL (cloud-pc, RDP): STL exporteren en in software renderen.
+      software = true;
+      console.log("Geen OpenGL beschikbaar: renders in software (render-stl.mjs).");
+      const e = runOpenscad(["--backend=Manifold", ...defines, "-o", `${relDir}/.preview.stl`, rel]);
+      if (e.status !== 0) { console.error(e.stderr); return 1; }
     }
+    renderStlToPng(join(cwd, relDir, ".preview.stl"), resolve(cwd, out), [rx, ry, rz]);
     made.push(resolve(cwd, out));
   }
+  if (software) rmSync(join(cwd, relDir, ".preview.stl"), { force: true });
   console.log("Bekijk ALLE onderstaande afbeeldingen voordat je het ontwerp oplevert:");
   for (const p of made) console.log(p);
   return 0;

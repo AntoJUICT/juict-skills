@@ -4,17 +4,20 @@ Status van 15-12-2026. ✅ = zelf gemeten of uitgevoerd, 📄 = uit documentatie
 
 ## Installatie
 
-**Docker (standaard op JUICT-werkplekken)** ✅
-Op beheerde JUICT-machines blokkeert het beveiligingsbeleid onbekende programma's in het gebruikersprofiel: een portable OpenSCAD in `%LOCALAPPDATA%` gaf "Toegang geweigerd" en winget bleef hangen. Docker Desktop werkt wel. `scad.mjs` gebruikt dan het officiële image:
+**OpenSCAD via winget, vaste versie 2026.11.20** ✅
+Als administrator:
 
-```bash
-docker pull openscad/openscad:dev      # OpenSCAD 2026.12.x, Manifold-backend
+```powershell
+winget install --id OpenSCAD.OpenSCAD.Nightly -e --version 2026.11.20 --scope machine
+winget pin add --id OpenSCAD.OpenSCAD.Nightly --version 2026.11.20
 ```
 
-Start Docker Desktop als `scad.mjs` meldt dat er geen OpenSCAD is.
+Waarom deze versie: op JUICT-werkplekken staat de Defender ASR-regel *Block executable files from running unless they meet a prevalence, age, or trusted list criterion* (`01443614-cd74-433a-b99e-2ecdc07bfc25`) aan. Die blokkeert nightly-builds van een paar dagen oud (2026.12.14 werd geblokkeerd, 2026.11.20 niet). De pin voorkomt dat `winget upgrade` een te nieuwe build binnenhaalt. Wil je later naar een nieuwere versie: test eerst of hij start (`openscad --version`) en pas dan de pin aan.
 
-**Lokaal** 📄
-De laatste "stable" (2021.01) is te oud: geen Manifold, geen kleur-3MF. Gebruik de nightly (`winget install OpenSCAD.OpenSCAD.Nightly`) of de 2026.11-RC van openscad.org. Zet zo nodig `OPENSCAD` op het pad naar `openscad.com`.
+De "stable" 2021.01 is te oud: geen Manifold-backend, geen `--summary`, slechte BOSL2-ondersteuning.
+
+**Zonder GPU** ✅
+Op een cloud-pc of via RDP heeft OpenSCAD geen OpenGL ("Framebuffer Objects not supported"). `scad.mjs preview` vangt dat af: het exporteert een STL en rendert de zeven aanzichten met `render-stl.mjs` (pure Node, geen dependencies). De software-renders hebben dezelfde camerahoeken als OpenSCAD.
 
 **BOSL2** ✅
 `node scripts/scad.mjs setup` clonet https://github.com/BelfrySCAD/BOSL2 naar `./lib/BOSL2` en zet hem vast op commit `5bde1b6` (BOSL2 is officieel nog beta; vastpinnen voorkomt dat een update oude ontwerpen breekt). Overschrijven kan met env `BOSL2_COMMIT`.

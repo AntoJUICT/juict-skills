@@ -31,7 +31,7 @@ Werk in een vaste map, bijvoorbeeld `C:\Users\<naam>\3d-ontwerpen` of een gedeel
   export/            3MF/STL die naar Bambuddy gaan
 ```
 
-Draai `scad.mjs` altijd vanuit de werkmap: de paden zijn relatief, en bij Docker wordt alleen de werkmap gekoppeld.
+Draai `scad.mjs` altijd vanuit de werkmap: de paden zijn relatief.
 
 ## Werkwijze
 
@@ -56,7 +56,7 @@ node <skill>/scripts/scad.mjs export  onderdelen/x.scad export/x.3mf [-D k=v]
 node <skill>/scripts/scad.mjs params  onderdelen/x.scad               # parameters tonen
 ```
 
-`<skill>` is de map van deze skill. Het script gebruikt een lokale OpenSCAD als die werkt (env `OPENSCAD` of PATH) en anders Docker (`openscad/openscad:dev`). Installatie en de reden voor Docker op JUICT-werkplekken: REFERENCE.md.
+`<skill>` is de map van deze skill. Het script zoekt OpenSCAD via env `OPENSCAD`, PATH en `C:\Program Files\OpenSCAD (Nightly)`. Zonder GPU (cloud-pc, RDP) rendert `preview` automatisch in software via `render-stl.mjs`. Installatie: REFERENCE.md.
 
 ## Bestanden
 
@@ -64,4 +64,4 @@ node <skill>/scripts/scad.mjs params  onderdelen/x.scad               # paramete
 - `LESSONS.md`: valkuilen met datum.
 - `templates/werkmap-CLAUDE.md`: startpunt voor de CLAUDE.md van je werkmap.
 - `templates/tolerantie-testplaatje.scad`: eerst printen op een nieuwe printer of na een nozzlewissel.
-- `scripts/scad.mjs`: de CLI. `scripts/scad.test.mjs`: tests, draai met `node --test "plugins/3d-ontwerpen/skills/3d-ontwerpen/scripts/*.test.mjs"`.
+- `scripts/scad.mjs`: de CLI. `scripts/render-stl.mjs`: software-renderer zonder GPU. `scripts/scad.test.mjs`: tests, draai met `node --test "plugins/3d-ontwerpen/skills/3d-ontwerpen/scripts/*.test.mjs"`.

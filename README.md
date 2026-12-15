@@ -22,7 +22,7 @@ De repo is public zodat de skills op elke werkplek binnenkomen, ook bij collega'
 | `azure-architecture-diagram` | Een Azure-architectuurplaat genereren als bewerkbaar `.drawio` bronbestand plus `.svg`, met shape-index en layoutchecks zodat iconen renderen en lijnen niet kruisen. | nee |
 | `netwerk-diagnose` | Netwerkproblemen bij een klant diagnosticeren: read-only UniFi-lookup voor apparaten, radio's, clients, wifi-instellingen en verbind/verbreek/roam-events, plus historie via Grafana en een diagnose-checklist. Wifi-wachtwoorden worden nooit getoond. | Key Vault |
 | `smart-numbers` | De maandelijkse TruPeer SMART Numbers invullen: seats, agreements, reactieve tickets en uren, omzet en MRR-mutaties uit Autotask, FTE en kosten uit het intranet, de rest uitgevraagd, als tabel in de volgorde van het formulier. Codes, prijzen en uitkomsten staan in de directie-vault, niet in deze repo. | Key Vault + directie-vault + intranet-MCP |
-| `3d-ontwerpen` | Functionele 3D-printonderdelen (beugels, houders, behuizingen, rackmounts) ontwerpen met OpenSCAD + BOSL2 voor de Bambu Lab H2D. Claude rendert zeven aanzichten en bekijkt die zelf, checkt maten en printbaarheid en levert een 3MF voor Bambuddy. Een mens start de print. | Docker Desktop of OpenSCAD |
+| `3d-ontwerpen` | Functionele 3D-printonderdelen (beugels, houders, behuizingen, rackmounts) ontwerpen met OpenSCAD + BOSL2 voor de Bambu Lab H2D. Claude rendert zeven aanzichten en bekijkt die zelf, checkt maten en printbaarheid en levert een 3MF voor Bambuddy. Een mens start de print. | OpenSCAD (winget, zie skill) |
 
 ## Installeren
 
