@@ -76,6 +76,11 @@
       "name": "smart-numbers",
       "source": "./plugins/smart-numbers",
       "description": "De maandelijkse TruPeer SMART Numbers invullen: Autotask-cijfers (seats, tickets, omzet, MRR-mutaties) plus uitgevraagde waarden, met codes en prijzen uit de directie-vault."
+    },
+    {
+      "name": "3d-ontwerpen",
+      "source": "./plugins/3d-ontwerpen",
+      "description": "Functionele 3D-printonderdelen ontwerpen met OpenSCAD + BOSL2 voor de H2D: render-lus, printbaarheidscheck, export naar 3MF voor Bambuddy."
     }
   ]
 }
