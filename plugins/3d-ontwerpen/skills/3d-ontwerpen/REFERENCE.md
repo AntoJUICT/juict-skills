@@ -43,6 +43,7 @@ Gemeten waarden voor onze H2D horen in de `CLAUDE.md` van de werkmap, niet hier.
 - Bouwvolume 350 × 320 × 325 mm met één nozzle; met twee nozzles is het gedeelde gebied kleiner, de slicer laat zien wat past. 📄 Bambu Lab-specificaties, Bambuddy-wiki
 - Dual nozzle + AMS: kleurdelen als **losse objecten** in de 3MF; de slicer wijst filament per object toe, niet per kleurwaarde. 📄 OpenSCAD-mailinglijst, OrcaSlicer 2.5-release
 - Slicen gebeurt in Bambuddy met de OrcaSlicer-sidecar (2.5.3 op JU-AS-01), aangestuurd via de MCP-tool `slice_library_file` ✅
+- Alles over slicen, wachtrij en printen staat in PRINTEN.md.
 - Standaardpresets die werken (17-12-2026) ✅: printer `Bambu Lab H2D 0.4 nozzle`, process `0.20mm Standard @BBL H2D`, filament `Bambu PLA Basic @BBL H2D`, alle met `source: "standard"`. De volledige lijst geeft `list_unified_presets`, maar die uitvoer is groot (meer dan 1 MB); zoek erin op naam.
 - Support via `process_overrides` (`enable_support`, `support_type`, `support_threshold_angle`) komt aantoonbaar in de G-code: `; FEATURE: Support`-regels en `; enable_support = 1` in de kop ✅
 

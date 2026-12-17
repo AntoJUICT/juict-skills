@@ -12,7 +12,7 @@ Waarom OpenSCAD en niet FreeCAD-MCP, Blender of tekst-naar-3D: zie REFERENCE.md,
 ## Harde regels
 
 1. **Nooit opleveren zonder renders te hebben bekeken.** Na elke wijziging: `check`, dan `preview`, en open daarna alle zeven PNG's met de Read-tool. Beschrijf kort wat je ziet. Klopt iets niet, pas de code aan en herhaal.
-2. **Printen alleen na expliciet akkoord, per print.** Laat vóór het starten zien: bestand, kleur en AMS-slot, printtijd, gram filament, support ja/nee. Laat de gebruiker bevestigen dat het plateau leeg is; de cameracheck (`check_plate_empty`) is pas betrouwbaar na kalibratie met een leeg plateau.
+2. **Printen alleen na expliciet akkoord, per print.** Laat vóór het starten zien: bestand, kleur en AMS-slot, profiel en doel, printtijd, gram filament, support ja/nee. Laat de gebruiker bevestigen dat het plateau leeg is; `check_plate_empty` is daarvoor niet betrouwbaar genoeg (PRINTEN.md).
 3. **Nooit printen zonder G-code-controle.** Na elke slice `bambuddy.mjs inspect <id>`: klopt het profiel, de kleur en het bedtype, en staat er `Support` in de features als het model overhangs boven 45° heeft (of juist niet als het zonder hoort te kunnen).
 4. **Parameters bovenaan**, met eenheid en bereik in Customizer-commentaar (`// [min:stap:max] uitleg`), en een `/* [Verborgen] */`-blok daarna. Geen magische getallen verderop in de code.
 5. **Maten in millimeters**, onderdeel ligt plat op het bed (z = 0, BOSL2 `anchor=BOTTOM`), past in de H2D (350 × 320 × 325 mm).
@@ -46,24 +46,29 @@ Draai `scad.mjs` altijd vanuit de werkmap: de paden zijn relatief.
 
 ## Printen via de Bambuddy-MCP
 
-De MCP heet `bambuddy`. Begin altijd met `printer_overview`: die geeft status, HMS-fouten en wat er in de AMS zit.
+De MCP heet `bambuddy`. Details, sleutelnamen en de onderbouwing staan in PRINTEN.md; lees die bij elke eerste print in een sessie.
 
-1. **Uploaden**: `node <skill>/scripts/bambuddy.mjs upload export/<naam>.stl`. De MCP heeft geen upload; het script gebruikt de sleutel uit de MCP-config en geeft het library-id terug.
-2. **Kleur kiezen**: zie "Kleuren" hieronder.
-3. **Slicen** met `slice_library_file`:
-   - `printer_preset`: `{source:"standard", id:"Bambu Lab H2D 0.4 nozzle"}`
-   - `process_preset`: `{source:"standard", id:"0.20mm Standard @BBL H2D"}` (fijner: `0.16mm Standard @BBL H2D`)
-   - `filament_presets`: per kleur één, bv. `{source:"standard", id:"Bambu PLA Basic @BBL H2D"}`
-   - `filament_colours`: de hexkleur van de gekozen AMS-spoel, zodat het bestand de echte kleur draagt
-   - `bed_type`: wat er op de printer ligt (vraag het als je het niet weet), bv. `Textured PEI Plate`
-   - `process_overrides` voor support: `{"enable_support": true, "support_type": "tree(auto)", "support_threshold_angle": 30}`. Zonder overhangs boven 45° laat je support uit.
-   - `auto_orient` en `auto_arrange` uit laten: de oriëntatie is een ontwerpkeuze.
-   - Poll `get_slice_job` tot `status: completed`; het resultaat is een nieuw library-bestand (`.gcode.3mf`) met printtijd en grammen.
-4. **Controleren**: `node <skill>/scripts/bambuddy.mjs inspect <gcode-library-id>` en de features en instellingen nalopen (harde regel 3).
-5. **Akkoord vragen** met de samenvatting uit harde regel 2. Gaat het om een test (support, kleur, passing), houd het model dan zo klein dat de print onder een kwartier blijft; een testprint van een uur is niet de bedoeling. Staat de printer op FINISH met een vorige print, dan moet die eerst van het plateau; na bevestiging `clear_plate`.
-6. **In de wachtrij** met `add_to_queue`: `library_file_id`, `printer_id`, `ams_mapping` (zie "Kleuren") en een `label`. De wachtrij start de print zelf zodra de printer vrij is. Controleer daarna met `printer_overview` dat de status naar RUNNING gaat.
+1. **Preflight**:
+   - `printer_overview`: status, HMS-fouten en wat er in de AMS zit. HMS `0x2000e` is een bekende firmware-melding en mag je negeren (PRINTEN.md, "HMS-codes"); andere HMS-fouten eerst bespreken.
+   - `get_maintenance_summary`: onderhoud dat binnen de printduur vervalt, melden.
+   - `get_ams_history` (ams 0): vochtigheid boven 40% bij een lange print of veel support: drogen voorstellen.
+2. **Uploaden**: `node <skill>/scripts/bambuddy.mjs upload export/<naam>.stl`. Altijd STL, geen 3MF (PRINTEN.md, "Slicen"). De MCP heeft bewust geen upload; het script gebruikt de sleutel uit de MCP-config en geeft het library-id terug.
+3. **Kleur en materiaal kiezen**: zie "Kleuren" hieronder.
+4. **Profiel kiezen per doel** (test, sterk, maatvast, zichtwerk) uit de tabel in PRINTEN.md. Controleer elke sleutel in `process_overrides` eerst met `get_preset_values`, want onbekende sleutels worden stil genegeerd.
+5. **Slicen** met `slice_library_file`:
+   - `printer_preset` `{source:"standard", id:"Bambu Lab H2D 0.4 nozzle"}`, `process_preset` volgens het doel, `filament_presets` per kleur (bv. `Bambu PLA Basic @BBL H2D`), `filament_colours` met de hexkleur van de spoel.
+   - `bed_type`: standaard `Textured PEI Plate`; vraag het als er misschien een andere plaat ligt.
+   - Support bij overhangs boven 45°: `{"enable_support": 1, "support_type": "tree(auto)", "support_threshold_angle": 30}`.
+   - `auto_orient` en `auto_arrange` uit: de oriëntatie is een ontwerpkeuze.
+   - Poll `get_slice_job` tot `status: completed`. Controleer `used_embedded_settings: false`.
+6. **Controleren**:
+   - `node <skill>/scripts/bambuddy.mjs inspect <gcode-library-id>`: profiel, filament, kleur, bedtype en of er `Support` in de features zit.
+   - `get_inventory_remain`: genoeg filament in het slot voor de grammen uit de slice plus 15%.
+7. **In de wachtrij, nog niet starten**: `add_to_queue` met `manual_start: true`, `ams_mapping`, `require_previous_success: true`, `confirm_outcome: true`, `layer_inspect: true`, `label` (alle opties: PRINTEN.md). Kijk in het antwoord naar `waiting_reason` en `filament_short`.
+8. **Akkoord en start**: laat de samenvatting uit harde regel 2 zien. Staat de printer op FINISH of FAILED met iets op het plateau, dan moet dat er eerst af; na bevestiging `clear_plate`. Daarna `start_queue_item` met het id van het wachtrij-item. Gaat het om een test, houd het model zo klein dat de print onder een kwartier blijft.
+9. **Volgen en afsluiten**: controleer met `printer_overview` dat de status naar RUNNING gaat. Na afloop `get_print_log`: mislukt, vraag dan naar de oorzaak en zet die in LESSONS.md als het iets over ontwerp of instellingen zegt.
 
-Bestaande bestanden uit de library (`list_files`) gaan door dezelfde stappen vanaf stap 2. Een `.gcode.3mf` die al voor de H2D gesliced is, kan direct naar stap 4.
+Bestaande bestanden uit de library (`list_files`) gaan door dezelfde stappen vanaf stap 3. Een `.gcode.3mf` die al voor de H2D gesliced is, kan direct naar stap 6.
 
 ## Kleuren
 
@@ -89,6 +94,7 @@ node <skill>/scripts/bambuddy.mjs inspect <library_file_id>          # G-code-fe
 
 ## Bestanden
 
+- `PRINTEN.md`: slicer-sleutels en profielen per doel, support, plaat en materiaal, H2D met twee nozzles, wachtrij-opties, preflight en HMS-codes.
 - `REFERENCE.md`: installatie, printregels voor FDM, BOSL2-modules per toepassing, OpenSCAD-CLI, meerkleurig, bibliotheken met licentie, en de onderbouwing van de aanpak.
 - `LESSONS.md`: valkuilen met datum.
 - `templates/werkmap-CLAUDE.md`: startpunt voor de CLAUDE.md van je werkmap.
