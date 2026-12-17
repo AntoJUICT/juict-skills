@@ -1,12 +1,22 @@
 {
   "name": "3d-ontwerpen",
-  "version": "1.0.0",
-  "description": "Functionele 3D-printonderdelen ontwerpen met OpenSCAD + BOSL2 voor de Bambu Lab H2D: verplichte render-lus met zeven aanzichten, printbaarheidscheck en export naar 3MF voor Bambuddy. Claude start nooit zelf een print.",
+  "version": "1.1.0",
+  "description": "Functionele 3D-printonderdelen ontwerpen met OpenSCAD + BOSL2 en printen op de Bambu Lab H2D via de Bambuddy-MCP: render-lus, printbaarheidscheck, slicen met support, kleurkeuze uit de AMS, G-code-controle en printen na akkoord.",
   "author": {
     "name": "AntoJUICT",
     "email": "anto@juict.nl"
   },
   "homepage": "https://github.com/AntoJUICT/juict-skills",
   "repository": "https://github.com/AntoJUICT/juict-skills",
-  "keywords": ["3d-printen", "openscad", "bosl2", "bambu", "h2d", "bambuddy", "cad", "juict"]
+  "keywords": [
+    "3d-printen",
+    "openscad",
+    "bosl2",
+    "bambu",
+    "h2d",
+    "bambuddy",
+    "cad",
+    "juict",
+    "mcp"
+  ]
 }

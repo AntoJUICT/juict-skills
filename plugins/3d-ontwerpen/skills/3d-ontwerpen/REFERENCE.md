@@ -42,7 +42,10 @@ Gemeten waarden voor onze H2D horen in de `CLAUDE.md` van de werkmap, niet hier.
 
 - Bouwvolume 350 × 320 × 325 mm met één nozzle; met twee nozzles is het gedeelde gebied kleiner, de slicer laat zien wat past. 📄 Bambu Lab-specificaties, Bambuddy-wiki
 - Dual nozzle + AMS: kleurdelen als **losse objecten** in de 3MF; de slicer wijst filament per object toe, niet per kleurwaarde. 📄 OpenSCAD-mailinglijst, OrcaSlicer 2.5-release
-- Slicen gebeurt in Bambuddy met de OrcaSlicer-sidecar (2.5.3 op JU-AS-01) ✅
+- Slicen gebeurt in Bambuddy met de OrcaSlicer-sidecar (2.5.3 op JU-AS-01), aangestuurd via de MCP-tool `slice_library_file` ✅
+- Alles over slicen, wachtrij en printen staat in PRINTEN.md.
+- Standaardpresets die werken (17-12-2026) ✅: printer `Bambu Lab H2D 0.4 nozzle`, process `0.20mm Standard @BBL H2D`, filament `Bambu PLA Basic @BBL H2D`, alle met `source: "standard"`. De volledige lijst geeft `list_unified_presets`, maar die uitvoer is groot (meer dan 1 MB); zoek erin op naam.
+- Support via `process_overrides` (`enable_support`, `support_type`, `support_threshold_angle`) komt aantoonbaar in de G-code: `; FEATURE: Support`-regels en `; enable_support = 1` in de kop ✅
 
 ## BOSL2: welke module waarvoor
 
@@ -72,7 +75,7 @@ Alle namen hieronder zijn gecontroleerd in de BOSL2-broncode (commit 5bde1b6) �
 
 ## Meerkleurig 📄 (nog niet getest op de H2D)
 
-Maak elk kleurdeel een apart top-level object en exporteer ieder deel apart (`-D deel="basis"`, `-D deel="tekst"`) naar STL, of één 3MF met losse objecten. In Bambuddy/OrcaSlicer wijs je per object een filament toe. Of OpenSCAD met `--enable=lazy-union` losse objecten in één 3MF schrijft is nog niet bevestigd; zet het resultaat in LESSONS.md zodra het getest is.
+Maak elk kleurdeel een apart top-level object en exporteer ieder deel apart (`-D deel="basis"`, `-D deel="tekst"`) naar STL, of één 3MF met losse objecten. Bij het slicen krijgt elk deel een eigen regel in `filament_presets` en `filament_colours`, en bij `add_to_queue` een eigen getal in `ams_mapping` (zie SKILL.md, "Kleuren"). Hoe Bambuddy losse STL's tot één plaat combineert (`combine_files`) is nog niet getest. Of OpenSCAD met `--enable=lazy-union` losse objecten in één 3MF schrijft is nog niet bevestigd; zet het resultaat in LESSONS.md zodra het getest is.
 
 ## Bibliotheken
 

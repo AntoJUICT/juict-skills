@@ -80,7 +80,7 @@
     {
       "name": "3d-ontwerpen",
       "source": "./plugins/3d-ontwerpen",
-      "description": "Functionele 3D-printonderdelen ontwerpen met OpenSCAD + BOSL2 voor de H2D: render-lus, printbaarheidscheck, export naar 3MF voor Bambuddy."
+      "description": "Functionele 3D-printonderdelen ontwerpen met OpenSCAD + BOSL2 en printen op de H2D via de Bambuddy-MCP: render-lus, printbaarheidscheck, slicen met support, kleurkeuze, G-code-controle."
     }
   ]
 }
