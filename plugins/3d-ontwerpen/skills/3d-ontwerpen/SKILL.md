@@ -12,7 +12,7 @@ Waarom OpenSCAD en niet FreeCAD-MCP, Blender of tekst-naar-3D: zie REFERENCE.md,
 ## Harde regels
 
 1. **Nooit opleveren zonder renders te hebben bekeken.** Na elke wijziging: `check`, dan `preview`, en open daarna alle zeven PNG's met de Read-tool. Beschrijf kort wat je ziet. Klopt iets niet, pas de code aan en herhaal.
-2. **Printen alleen na expliciet akkoord, per print.** Laat vóór het starten zien: bestand, kleur en AMS-slot, profiel en doel, printtijd, gram filament, support ja/nee. Laat de gebruiker bevestigen dat het plateau leeg is; `check_plate_empty` is daarvoor niet betrouwbaar genoeg (PRINTEN.md).
+2. **Printen alleen na expliciet akkoord, per print.** Laat vóór het starten zien: bestand, kleur en AMS-slot, profiel en doel, printtijd, gram filament, support ja/nee, en of de print **zakelijk of privé** is (kies dat nooit zelf, vraag het). Laat de gebruiker bevestigen dat het plateau leeg is; `check_plate_empty` is daarvoor niet betrouwbaar genoeg (PRINTEN.md).
 3. **Nooit printen zonder G-code-controle.** Na elke slice `bambuddy.mjs inspect <id>`: klopt het profiel, de kleur en het bedtype, en staat er `Support` in de features als het model overhangs boven 45° heeft (of juist niet als het zonder hoort te kunnen).
 4. **Parameters bovenaan**, met eenheid en bereik in Customizer-commentaar (`// [min:stap:max] uitleg`), en een `/* [Verborgen] */`-blok daarna. Geen magische getallen verderop in de code.
 5. **Maten in millimeters**, onderdeel ligt plat op het bed (z = 0, BOSL2 `anchor=BOTTOM`), past in de H2D (350 × 320 × 325 mm).
@@ -64,11 +64,19 @@ De MCP heet `bambuddy`. Details, sleutelnamen en de onderbouwing staan in PRINTE
 6. **Controleren**:
    - `node <skill>/scripts/bambuddy.mjs inspect <gcode-library-id>`: profiel, filament, kleur, bedtype en of er `Support` in de features zit.
    - `get_inventory_remain`: genoeg filament in het slot voor de grammen uit de slice plus 15%.
-7. **In de wachtrij, nog niet starten**: `add_to_queue` met `manual_start: true`, `ams_mapping`, `require_previous_success: true`, `confirm_outcome: true`, `layer_inspect: true`, `label` (alle opties: PRINTEN.md). Kijk in het antwoord naar `waiting_reason` en `filament_short`.
+7. **In de wachtrij, nog niet starten**: `add_to_queue` met `cost_center_id` (zie "Kosten" hieronder), `manual_start: true`, `ams_mapping`, `require_previous_success: true`, `confirm_outcome: true`, `layer_inspect: true`, `label` (alle opties: PRINTEN.md). Kijk in het antwoord naar `waiting_reason` en `filament_short`.
 8. **Akkoord en start**: laat de samenvatting uit harde regel 2 zien. Staat de printer op FINISH of FAILED met iets op het plateau, dan moet dat er eerst af; na bevestiging `clear_plate`. Daarna `start_queue_item` met het id van het wachtrij-item. Gaat het om een test, houd het model zo klein dat de print onder een kwartier blijft.
 9. **Volgen en afsluiten**: controleer met `printer_overview` dat de status naar RUNNING gaat. Na afloop `get_print_log`: mislukt, vraag dan naar de oorzaak en zet die in LESSONS.md als het iets over ontwerp of instellingen zegt.
 
-Bestaande bestanden uit de library (`list_files`) gaan door dezelfde stappen vanaf stap 3. Een `.gcode.3mf` die al voor de H2D gesliced is, kan direct naar stap 6.
+Bestaande bestanden uit de library (`list_files`) gaan door dezelfde stappen vanaf stap 3. Een `.gcode.3mf` die al voor de H2D gesliced is, kan direct naar stap 6. Printen gaat altijd via `add_to_queue`; `print_library_file` en `reprint_archive` kennen geen kostenplaats en gebruik je niet.
+
+## Kosten: zakelijk of privé
+
+Bambuddy rekent elke print af op een kostenplaats (€15 per kg filament). Zakelijk betaalt JUICT. Privé komt op je eigen saldo, en bij elke volle €5 krijg je een mail van noreply@juict.nl om dat in de filamentpot te doen. Wie kiest, is eigen verantwoordelijkheid.
+
+- Haal de keuzes op met `get_my_cost_centers`: de regel met `is_private: true` is privé, "JUICT zakelijk" is zakelijk. Vraag de gebruiker welke, en geef het `id` mee als `cost_center_id`.
+- **Controleer het account**: de privékostenplaats heet naar de gebruiker die bij de API-sleutel hoort. Heet hij `admin`, of ontbreekt hij, dan print de sleutel niet op het eigen account en komen privékosten bij de verkeerde terecht. Stop dan en verwijs naar REFERENCE.md, "Bambuddy-MCP koppelen".
+- Ontbreekt "JUICT zakelijk" in de lijst, dan is de gebruiker nog geen lid: vraag een Bambuddy-beheerder dat te regelen, of print privé.
 
 ## Kleuren
 
