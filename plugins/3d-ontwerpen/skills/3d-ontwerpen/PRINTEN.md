@@ -76,6 +76,7 @@ Uit de Bambuddy-broncode (maziggy/bambuddy, 17-12-2026) en de live omgeving.
 
 | Optie | Waarde | Waarom |
 |---|---|---|
+| `cost_center_id` | id uit `get_my_cost_centers` | Verplicht sinds facturatie aan staat (18-12-2026); zakelijk of privé, vraag de gebruiker |
 | `manual_start` | `true` | Het item wacht tot je `start_queue_item` aanroept; dat is de akkoordpoort |
 | `ams_mapping` | `ams × 4 + slot`, extern `254` | Juiste spoel |
 | `require_previous_success` | `true` | Slaat over als de vorige print op die printer mislukte |
@@ -87,7 +88,7 @@ Uit de Bambuddy-broncode (maziggy/bambuddy, 17-12-2026) en de live omgeving.
 | `skip_filament_check` | `false`, altijd | |
 | `clears_plate`, `auto_off_after` | `false` | Geen plaatwisselaar, geen smart plug |
 
-Na `add_to_queue`: controleer `waiting_reason` en `filament_short` in het antwoord. Niet `print_library_file` gebruiken (legacy).
+Na `add_to_queue`: controleer `waiting_reason` en `filament_short` in het antwoord. Niet `print_library_file` of `reprint_archive` gebruiken: legacy en zonder kostenplaats.
 
 **Plaatcheck**: `check_plate_empty` is een pixelvergelijking met maximaal vijf foto's van een leeg bed, drempel 1% verschil. Zonder kalibratie zegt hij altijd "leeg" (`needs_calibration: true`). Ook gekalibreerd noemt de maker hem onbetrouwbaar (issue #1214). Hooguit een extra signaal; de gebruiker bevestigt altijd zelf. Status: `get_plate_detection_status`.
 

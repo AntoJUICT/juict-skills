@@ -22,6 +22,12 @@ Op een cloud-pc of via RDP heeft OpenSCAD geen OpenGL ("Framebuffer Objects not 
 **BOSL2** ✅
 `node scripts/scad.mjs setup` clonet https://github.com/BelfrySCAD/BOSL2 naar `./lib/BOSL2` en zet hem vast op commit `5bde1b6` (BOSL2 is officieel nog beta; vastpinnen voorkomt dat een update oude ontwerpen breekt). Overschrijven kan met env `BOSL2_COMMIT`.
 
+**Bambuddy-MCP koppelen, met je eigen account** ✅ (18-12-2026)
+1. Log in op https://bambuddy.juict.nl met **JUICT** (Entra-SSO). Iedereen in de JUICT-tenant kan dat; je account wordt bij de eerste login aangemaakt.
+2. Maak onder **Instellingen → API-sleutels** een sleutel aan op dat account. Een sleutel van het `admin`-account zet al je privéprints op het saldo van admin.
+3. `claude mcp add --transport http --scope user bambuddy https://bambuddy.juict.nl/mcp --header "Authorization: Bearer <sleutel>"`. `bambuddy.mjs` leest de sleutel uit dezelfde config.
+4. Controle: `get_my_cost_centers` toont een privékostenplaats met je eigen naam en "JUICT zakelijk".
+
 ## Printregels voor FDM (0,4 mm nozzle)
 
 | Onderwerp | Regel | Bron |
