@@ -59,6 +59,7 @@ Vraag welke plaat er ligt als je het niet weet. Bij JUICT ligt standaard **Textu
 ## H2D: twee nozzles
 
 - `filament_map` per filament: 1 = links, 2 = rechts, 0 = Bambuddy kiest op basis van de geladen spoelen ✅. Bambuddy zet de slicer zelf in Manual-modus. De rechter nozzle is de hoofdextruder ✅.
+- **Elke filamentbron hangt aan één extruder** ✅ (19-12-2026). `get_printer_status` laat het zien: `ams_extruder_map` (bij JUICT `{"0":0}`: AMS 0 aan extruder 0) en `extruder_slots` (de externe spoel 254 hing aan extruder 1). In een gesliced bestand staat per filament een `nozzle_id` (`get_library_file_filament_requirements`). Een spoel aan de andere extruder kan dat filament niet leveren. Bambuddy kiest dan zonder melding een spoel van hetzelfde type in een andere kleur en zet dat alleen in `color_substitutions` van het wachtrij-item.
 - Bouwvolume met beide nozzles in één print: 300 × 320 × 320 mm; met één nozzle 325 mm breed 📄.
 - Een prime tower (`enable_prime_tower`, 60 mm breed) staat standaard aan bij meer filamenten. Elke wissel kost tijd en purge; houd materialen met een groot temperatuurverschil op een eigen nozzle 📄.
 - Bekende problemen 📄: nozzle-offsetkalibratie faalt bij filamentresten op nozzle of bed (HMS 0300-4010); bij PLA+PLA gelijke temperatuurprofielen gebruiken, anders blijft de nozzle na een wissel soms heet; de rechter nozzle purget veel.
@@ -78,7 +79,7 @@ Uit de Bambuddy-broncode (maziggy/bambuddy, 17-12-2026) en de live omgeving.
 |---|---|---|
 | `cost_center_id` | id uit `get_my_cost_centers` | Verplicht sinds facturatie aan staat (18-12-2026); zakelijk of privé, vraag de gebruiker |
 | `manual_start` | `true` | Het item wacht tot je `start_queue_item` aanroept; dat is de akkoordpoort |
-| `ams_mapping` | `ams × 4 + slot`, extern `254` | Juiste spoel |
+| `ams_mapping` | `ams × 4 + slot`, extern `254`/`255` | Juiste spoel. Altijd zelf invullen; leeg = Bambuddy kiest, en vervangt dan stil de kleur als de gewenste spoel niet aan de juiste extruder hangt |
 | `require_previous_success` | `true` | Slaat over als de vorige print op die printer mislukte |
 | `confirm_outcome` | `true` | Vraagt na afloop goed/afgekeurd; voedt de foutanalyse |
 | `layer_inspect` | `true` | Eerste-laaginspectie van de printer |
@@ -88,7 +89,7 @@ Uit de Bambuddy-broncode (maziggy/bambuddy, 17-12-2026) en de live omgeving.
 | `skip_filament_check` | `false`, altijd | |
 | `clears_plate`, `auto_off_after` | `false` | Geen plaatwisselaar, geen smart plug |
 
-Na `add_to_queue`: controleer `waiting_reason` en `filament_short` in het antwoord. Niet `print_library_file` of `reprint_archive` gebruiken: legacy en zonder kostenplaats.
+Na `add_to_queue`: controleer `waiting_reason` en `filament_short` in het antwoord, en `color_substitutions` via `get_queue_item` (gevuld = Bambuddy heeft een andere kleur gekozen dan het bestand vraagt). Niet `print_library_file` of `reprint_archive` gebruiken: legacy en zonder kostenplaats.
 
 **Plaatcheck**: `check_plate_empty` is een pixelvergelijking met maximaal vijf foto's van een leeg bed, drempel 1% verschil. Zonder kalibratie zegt hij altijd "leeg" (`needs_calibration: true`). Ook gekalibreerd noemt de maker hem onbetrouwbaar (issue #1214). Hooguit een extra signaal; de gebruiker bevestigt altijd zelf. Status: `get_plate_detection_status`.
 

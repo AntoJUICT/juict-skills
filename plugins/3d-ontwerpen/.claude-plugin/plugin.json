@@ -1,6 +1,6 @@
 {
   "name": "3d-ontwerpen",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Functionele 3D-printonderdelen ontwerpen met OpenSCAD + BOSL2 en printen op de Bambu Lab H2D via de Bambuddy-MCP: render-lus, printbaarheidscheck, slicen met support, kleurkeuze uit de AMS, G-code-controle en printen na akkoord.",
   "author": {
     "name": "AntoJUICT",

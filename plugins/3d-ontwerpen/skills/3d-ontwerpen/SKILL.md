@@ -64,11 +64,11 @@ De MCP heet `bambuddy`. Details, sleutelnamen en de onderbouwing staan in PRINTE
 6. **Controleren**:
    - `node <skill>/scripts/bambuddy.mjs inspect <gcode-library-id>`: profiel, filament, kleur, bedtype en of er `Support` in de features zit.
    - `get_inventory_remain`: genoeg filament in het slot voor de grammen uit de slice plus 15%.
-7. **In de wachtrij, nog niet starten**: `add_to_queue` met `cost_center_id` (zie "Kosten" hieronder), `manual_start: true`, `ams_mapping`, `require_previous_success: true`, `confirm_outcome: true`, `layer_inspect: true`, `label` (alle opties: PRINTEN.md). Kijk in het antwoord naar `waiting_reason` en `filament_short`.
+7. **In de wachtrij, nog niet starten**: `add_to_queue` met `cost_center_id` (zie "Kosten" hieronder), `manual_start: true`, `ams_mapping`, `require_previous_success: true`, `confirm_outcome: true`, `layer_inspect: true`, `label` (alle opties: PRINTEN.md). Kijk in het antwoord naar `waiting_reason` en `filament_short`, en met `get_queue_item` naar `color_substitutions` (zie "Kleuren").
 8. **Akkoord en start**: laat de samenvatting uit harde regel 2 zien. Staat de printer op FINISH of FAILED met iets op het plateau, dan moet dat er eerst af; na bevestiging `clear_plate`. Daarna `start_queue_item` met het id van het wachtrij-item. Gaat het om een test, houd het model zo klein dat de print onder een kwartier blijft.
 9. **Volgen en afsluiten**: controleer met `printer_overview` dat de status naar RUNNING gaat. Na afloop `get_print_log`: mislukt, vraag dan naar de oorzaak en zet die in LESSONS.md als het iets over ontwerp of instellingen zegt.
 
-Bestaande bestanden uit de library (`list_files`) gaan door dezelfde stappen vanaf stap 3. Een `.gcode.3mf` die al voor de H2D gesliced is, kan direct naar stap 6. Printen gaat altijd via `add_to_queue`; `print_library_file` en `reprint_archive` kennen geen kostenplaats en gebruik je niet.
+Bestaande bestanden uit de library (`list_files`) gaan door dezelfde stappen vanaf stap 3. Een `.gcode.3mf` die al voor de H2D gesliced is, kan direct naar stap 6; check dan wel extra goed of de spoel de nozzle uit het bestand kan bereiken (zie "Kleuren"), want herslicen gebeurt niet. Printen gaat altijd via `add_to_queue`; `print_library_file` en `reprint_archive` kennen geen kostenplaats en gebruik je niet.
 
 ## Kosten: zakelijk of privé
 
@@ -82,7 +82,9 @@ Bambuddy rekent elke print af op een kostenplaats (€15 per kg filament). Zakel
 
 - **Kijk wat er geladen is**: `printer_overview` → `filament[]` met per spoel `ams`, `slot`, `type` en `color` (RRGGBBAA). Bied de gebruiker die kleuren aan, met een gewone kleurnaam erbij ("grijs, AMS 1 slot 3").
 - **Gewenste kleur niet geladen**: zeg dat, en vraag of iemand de spoel laadt of dat een geladen kleur ook goed is. Laad of wissel zelf geen filament.
-- **Slot naar `ams_mapping`**: één getal per filament in de slice, in dezelfde volgorde als `filament_presets`. Het getal is `ams × 4 + slot` (AMS 0 slot 2 → `2`, AMS 1 slot 0 → `4`). Voor de externe spoel: `254`.
+- **Slot naar `ams_mapping`**: één getal per filament in de slice, in dezelfde volgorde als `filament_presets`. Het getal is `ams × 4 + slot` (AMS 0 slot 2 → `2`, AMS 1 slot 0 → `4`). Voor de externe spoelen: `254` of `255`. Geef `ams_mapping` altijd zelf mee; leeg laten betekent dat Bambuddy kiest.
+- **Kan de spoel de nozzle bereiken?** Op de H2D hangt elke bron aan één extruder. Leg vóór `add_to_queue` naast elkaar: `get_library_file_filament_requirements` (`nozzle_id` per filament) en `get_printer_status` (`ams_extruder_map` = welke AMS aan welke extruder, `extruder_slots` = welke externe spoel aan welke extruder, `vt_tray` = kleur van 254/255). Hangt de gewenste kleur aan de andere extruder, dan kan hij niet gebruikt worden: meld dat en laat de gebruiker kiezen (spoel in de AMS of aan de andere externe houder, of opnieuw slicen voor de andere nozzle).
+- **Kleurvervanging controleren**: bij een kleur die de extruder niet kan bereiken, pakt Bambuddy zonder waarschuwing een spoel van hetzelfde type in een andere kleur. Dat staat alleen in `color_substitutions` van het wachtrij-item (`get_queue_item`). Is dat niet leeg, dan niet starten: eerst de gebruiker vragen. Staat de print al te lopen, meld het direct.
 - **Materiaal moet kloppen**: kies het `filament_presets`-profiel dat past bij het `type` van de spoel (PLA Basic, PETG HF, ...). Kleur en type staan na het slicen in de inspect-uitvoer (`filament_colour`, `filament_settings_id`).
 - **Meerkleurig**: elk kleurdeel als apart object (zie REFERENCE.md, "Meerkleurig"), dan per deel een `filament_presets`- en `filament_colours`-regel en een getal in `ams_mapping`. Bij twee nozzles kiest Bambuddy zelf de kant per filament; dwing het alleen af met `filament_map` als de gebruiker dat vraagt.
 
